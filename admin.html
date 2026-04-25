@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin – Excursiones Argentina</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0c0a08; color: #f0ebe2; font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+    :root {
+      --bg: #0c0a08; --surface: #141210; --surface2: #1c1916; --surface3: #232018;
+      --border: #2d2820; --gold: #c9a86c; --gold-d: #9a7840; --text: #f0ebe2;
+      --muted: #7a7060; --dim: #4a4438; --green: #25d366; --red: #c94444; --r: 8px;
+    }
+    ::-webkit-scrollbar { width: 5px; } ::-webkit-scrollbar-track { background: var(--bg); } ::-webkit-scrollbar-thumb { background: var(--dim); border-radius: 3px; }
+
+    /* ── Login ── */
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 60% 40%, rgba(201,168,108,.08) 0%, transparent 65%); }
+    .login-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 48px 40px; width: 100%; max-width: 400px; text-align: center; }
+    .login-gem { font-size: 2.5rem; color: var(--gold); margin-bottom: 12px; }
+    .login-card h1 { font-family: 'Playfair Display', serif; font-size: 1.6rem; margin-bottom: 6px; }
+    .login-card p { color: var(--muted); font-size: 0.88rem; margin-bottom: 32px; }
+    .login-field { text-align: left; margin-bottom: 16px; }
+    .login-field label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+    .login-field input { width: 100%; background: var(--surface2); border: 1px solid var(--border); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.95rem; padding: 12px 14px; border-radius: var(--r); outline: none; transition: border-color .2s; }
+    .login-field input:focus { border-color: var(--gold-d); }
+    .login-error { background: rgba(201,68,68,.12); border: 1px solid rgba(201,68,68,.3); color: #e07070; border-radius: 6px; padding: 10px 14px; font-size: 0.85rem; margin-bottom: 16px; }
+
+    /* ── Buttons ── */
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px; border: none; border-radius: var(--r); font-family: 'DM Sans', sans-serif; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: all .2s; text-decoration: none; }
+    .btn-primary { background: var(--gold); color: #0c0a08; }
+    .btn-primary:hover { background: #dbb87a; }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-ghost:hover { border-color: var(--gold-d); color: var(--text); }
+    .btn-danger { background: rgba(201,68,68,.15); color: #e07070; border: 1px solid rgba(201,68,68,.25); }
+    .btn-danger:hover { background: rgba(201,68,68,.25); }
+    .btn-sm { padding: 7px 14px; font-size: 0.8rem; }
+    .btn-full { width: 100%; justify-content: center; }
+    .btn-icon { padding: 8px; border-radius: 6px; }
+
+    /* ── Layout ── */
+    .admin-layout { display: flex; min-height: 100vh; }
+    .sidebar { width: 240px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; flex-shrink: 0; }
+    .sidebar-brand { padding: 24px 20px; border-bottom: 1px solid var(--border); }
+    .sidebar-brand .gem { color: var(--gold); font-size: 1.1rem; margin-right: 8px; }
+    .sidebar-brand span { font-family: 'Playfair Display', serif; font-size: 1rem; }
+    .sidebar-sub { color: var(--muted); font-size: 0.72rem; display: block; margin-top: 2px; padding-left: 22px; }
+    .sidebar-nav { padding: 16px 12px; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; background: none; border: none; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 0.88rem; font-weight: 500; cursor: pointer; width: 100%; text-align: left; transition: all .15s; }
+    .nav-item:hover { background: var(--surface2); color: var(--text); }
+    .nav-item.active { background: rgba(201,168,108,.12); color: var(--gold); }
+    .nav-item .nav-icon { width: 20px; text-align: center; font-size: 1rem; }
+    .sidebar-footer { padding: 16px 12px; border-top: 1px solid var(--border); }
+    .main-content { flex: 1; padding: 36px 40px; overflow-y: auto; }
+    .page-header { margin-bottom: 32px; }
+    .page-header h1 { font-family: 'Playfair Display', serif; font-size: 1.8rem; font-weight: 600; }
+    .page-header p { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+
+    /* ── Dashboard metrics ── */
+    .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
+    .metric-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px 22px; }
+    .metric-card:hover { border-color: var(--gold-d); }
+    .metric-icon { font-size: 1.3rem; margin-bottom: 12px; }
+    .metric-value { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 600; color: var(--gold); }
+    .metric-label { color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
+    .metric-change { font-size: 0.75rem; margin-top: 8px; }
+    .metric-change.up { color: var(--green); }
+    .metric-change.neutral { color: var(--muted); }
+    @media (max-width: 900px) { .metrics-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    /* ── Recent ── */
+    .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .dash-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px; }
+    .dash-card h3 { font-size: 0.85rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 16px; }
+    .exc-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .exc-row:last-child { border-bottom: none; }
+    .exc-thumb { width: 44px; height: 36px; border-radius: 6px; background-size: cover; background-position: center; flex-shrink: 0; }
+    .exc-row-info { flex: 1; min-width: 0; }
+    .exc-row-title { font-size: 0.88rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .exc-row-meta { font-size: 0.75rem; color: var(--muted); }
+    .exc-row-price { font-size: 0.85rem; color: var(--gold); font-weight: 600; flex-shrink: 0; }
+    .activity-item { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .activity-item:last-child { border-bottom: none; }
+    .activity-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+    .activity-text { font-size: 0.85rem; color: var(--muted); line-height: 1.5; }
+    .activity-time { font-size: 0.75rem; color: var(--dim); margin-top: 2px; }
+
+    /* ── Table / List ── */
+    .list-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
+    .list-toolbar h2 { font-size: 1rem; font-weight: 600; }
+    .exc-table { width: 100%; border-collapse: collapse; }
+    .exc-table th { text-align: left; font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+    .exc-table td { padding: 14px; border-bottom: 1px solid var(--border); vertical-align: middle; font-size: 0.88rem; }
+    .exc-table tr:hover td { background: rgba(255,255,255,.02); }
+    .exc-table td:last-child { text-align: right; }
+    .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 600; }
+    .badge-gold { background: rgba(201,168,108,.15); color: var(--gold); border: 1px solid rgba(201,168,108,.25); }
+    .badge-muted { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+    .thumb-cell { width: 52px; height: 40px; border-radius: 6px; background-size: cover; background-position: center; }
+    .action-group { display: flex; gap: 6px; justify-content: flex-end; }
+
+    /* ── Form ── */
+    .form-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 28px; }
+    .form-section-title { font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 22px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .form-section-title:first-child { margin-top: 0; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.span-2 { grid-column: span 2; }
+    .form-group label { font-size: 0.78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .form-group input, .form-group select, .form-group textarea { background: var(--surface2); border: 1px solid var(--border); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.9rem; padding: 10px 12px; border-radius: var(--r); outline: none; transition: border-color .2s; resize: vertical; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--gold-d); }
+    .form-group select option { background: var(--surface2); }
+    .toggle-row { display: flex; align-items: center; gap: 10px; }
+    .toggle { position: relative; width: 42px; height: 24px; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; inset: 0; background: var(--surface3); border-radius: 24px; cursor: pointer; transition: background .2s; border: 1px solid var(--border); }
+    .toggle-slider::after { content: ''; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform .2s, background .2s; }
+    .toggle input:checked + .toggle-slider { background: rgba(201,168,108,.2); border-color: var(--gold-d); }
+    .toggle input:checked + .toggle-slider::after { transform: translateX(18px); background: var(--gold); }
+    .photos-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+    .photo-item { display: flex; gap: 10px; align-items: center; }
+    .photo-item input { flex: 1; }
+    .photo-preview { width: 52px; height: 40px; border-radius: 6px; border: 1px solid var(--border); background-size: cover; background-position: center; flex-shrink: 0; background-color: var(--surface2); }
+    .includes-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    .include-item { display: flex; gap: 8px; align-items: center; }
+    .include-item input { flex: 1; }
+    .form-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+
+    /* ── Hero slides ── */
+    .hero-slides-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .hero-slide-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .hero-slide-img { height: 140px; background-size: cover; background-position: center; background-color: var(--surface2); position: relative; }
+    .slide-num { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,.6); color: var(--gold); font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 4px; }
+    .hero-slide-body { padding: 14px; }
+    .hero-slide-body .form-group { margin-bottom: 8px; }
+    .hero-slide-body .form-group:last-of-type { margin-bottom: 0; }
+    .hero-slide-actions { display: flex; gap: 6px; margin-top: 10px; }
+
+    /* ── Misc ── */
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+    .empty-state p { font-size: 2rem; margin-bottom: 12px; }
+    .confirm-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 999; display: flex; align-items: center; justify-content: center; }
+    .confirm-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 28px 32px; max-width: 400px; text-align: center; }
+    .confirm-box h3 { font-size: 1.1rem; margin-bottom: 8px; }
+    .confirm-box p { color: var(--muted); font-size: 0.9rem; margin-bottom: 24px; }
+    .confirm-actions { display: flex; gap: 10px; justify-content: center; }
+    @media (max-width: 768px) { .sidebar { display: none; } .main-content { padding: 20px; } .dashboard-grid { grid-template-columns: 1fr; } .form-grid { grid-template-columns: 1fr; } .form-grid.cols-3 { grid-template-columns: 1fr; } .form-group.span-2 { grid-column: span 1; } }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+  <script src="data.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useCallback } = React;
+
+    // ── Helpers ──────────────────────────────────────────────────────────────
+    const formatPrice = window.formatPrice;
+    const getStorage = window.getStorage;
+    const setStorage = window.setStorage;
+
+    function useExcursions() {
+      const [excursions, setExcursions] = useState(() => getStorage('excursions', window.DEFAULT_EXCURSIONS));
+      const save = (updated) => { setExcursions(updated); setStorage('excursions', updated); };
+      return [excursions, save];
+    }
+    function useHeroSlides() {
+      const [slides, setSlides] = useState(() => getStorage('heroSlides', window.DEFAULT_HERO_SLIDES));
+      const save = (updated) => { setSlides(updated); setStorage('heroSlides', updated); };
+      return [slides, save];
+    }
+
+    // ── Confirm Dialog ────────────────────────────────────────────────────────
+    function ConfirmDialog({ msg, onConfirm, onCancel }) {
+      return (
+        <div className="confirm-overlay">
+          <div className="confirm-box">
+            <h3>¿Estás seguro?</h3>
+            <p>{msg}</p>
+            <div className="confirm-actions">
+              <button className="btn btn-ghost" onClick={onCancel}>Cancelar</button>
+              <button className="btn btn-danger" onClick={onConfirm}>Eliminar</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ── Dashboard ─────────────────────────────────────────────────────────────
+    function Dashboard({ excursions }) {
+      const featured = excursions.filter(e => e.featured).length;
+      const [views] = useState(() => Math.floor(Math.random() * 400) + 800);
+      const [inquiries] = useState(() => Math.floor(Math.random() * 30) + 40);
+
+      const metrics = [
+        { icon: '🗺️', value: excursions.length, label: 'Excursiones activas', change: 'up', changeText: `${featured} destacadas` },
+        { icon: '👁️', value: views, label: 'Visitas este mes', change: 'up', changeText: '+12% vs mes anterior' },
+        { icon: '💬', value: inquiries, label: 'Consultas vía WhatsApp', change: 'up', changeText: '+8% vs mes anterior' },
+        { icon: '🖼️', value: getStorage('heroSlides', window.DEFAULT_HERO_SLIDES).length, label: 'Slides del hero', change: 'neutral', changeText: 'Slides activos' },
+      ];
+
+      const activities = [
+        { color: '#c9a86c', text: 'Hero actualizado con 4 slides activos', time: 'Hoy' },
+        { color: '#25d366', text: 'Nueva excursión agregada: Tren a las Nubes', time: 'Hace 2 días' },
+        { color: '#c9a86c', text: 'Precio de Cafayate actualizado', time: 'Hace 3 días' },
+        { color: '#5580c9', text: 'Catálogo sincronizado con landing page', time: 'Hace 5 días' },
+      ];
+
+      return (
+        <div>
+          <div className="page-header">
+            <h1>Panel de Control</h1>
+            <p>Resumen de actividad y métricas del sitio.</p>
+          </div>
+
+          <div className="metrics-grid">
+            {metrics.map(m => (
+              <div className="metric-card" key={m.label}>
+                <div className="metric-icon">{m.icon}</div>
+                <div className="metric-value">{m.value}</div>
+                <div className="metric-label">{m.label}</div>
+                <div className={`metric-change ${m.change}`}>{m.change === 'up' ? '↑ ' : ''}{m.changeText}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="dashboard-grid">
+            <div className="dash-card">
+              <h3>Excursiones recientes</h3>
+              {excursions.slice(0, 5).map(exc => (
+                <div className="exc-row" key={exc.id}>
+                  <div className="exc-thumb" style={{ backgroundImage: `url(${exc.photos?.[0]})` }} />
+                  <div className="exc-row-info">
+                    <div className="exc-row-title">{exc.title}</div>
+                    <div className="exc-row-meta">{exc.location} · {exc.duration}</div>
+                  </div>
+                  <div className="exc-row-price">{formatPrice(exc.price)}</div>
+                </div>
+              ))}
+            </div>
+            <div className="dash-card">
+              <h3>Actividad reciente</h3>
+              {activities.map((a, i) => (
+                <div className="activity-item" key={i}>
+                  <div className="activity-dot" style={{ background: a.color }} />
+                  <div>
+                    <div className="activity-text">{a.text}</div>
+                    <div className="activity-time">{a.time}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ── Excursion Form ────────────────────────────────────────────────────────
+    function ExcursionForm({ initial, onSave, onCancel }) {
+      const empty = {
+        title: '', category: 'Naturaleza', tagline: '', description: '',
+        price: '', duration: 'Día completo', minPeople: 2, location: '',
+        lat: '', lng: '', photos: [''], includes: [''], featured: false,
+      };
+      const [form, setForm] = useState(initial ? { ...initial, photos: initial.photos?.length ? initial.photos : [''], includes: initial.includes?.length ? initial.includes : [''] } : empty);
+
+      const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+      const setPhoto = (i, v) => { const p = [...form.photos]; p[i] = v; set('photos', p); };
+      const addPhoto = () => set('photos', [...form.photos, '']);
+      const removePhoto = (i) => set('photos', form.photos.filter((_, idx) => idx !== i));
+      const setInclude = (i, v) => { const inc = [...form.includes]; inc[i] = v; set('includes', inc); };
+      const addInclude = () => set('includes', [...form.includes, '']);
+      const removeInclude = (i) => set('includes', form.includes.filter((_, idx) => idx !== i));
+
+      const handleSave = () => {
+        if (!form.title.trim() || !form.price) { alert('El título y precio son requeridos.'); return; }
+        onSave({
+          ...form,
+          price: Number(form.price),
+          lat: Number(form.lat) || 0,
+          lng: Number(form.lng) || 0,
+          minPeople: Number(form.minPeople) || 1,
+          photos: form.photos.filter(Boolean),
+          includes: form.includes.filter(Boolean),
+          id: form.id || Date.now(),
+        });
+      };
+
+      const categories = ['Naturaleza', 'Aventura', 'Cultura & Vino', 'Patrimonio UNESCO', 'Experiencia Única', 'Otro'];
+
+      return (
+        <div>
+          <div className="page-header">
+            <h1>{initial ? 'Editar excursión' : 'Nueva excursión'}</h1>
+            <p>{initial ? `Modificando: ${initial.title}` : 'Completá los datos de la nueva excursión.'}</p>
+          </div>
+          <div className="form-card">
+            <p className="form-section-title">Información básica</p>
+            <div className="form-grid">
+              <div className="form-group span-2">
+                <label>Título *</label>
+                <input value={form.title} onChange={e => set('title', e.target.value)} placeholder="Ej: Quebrada de Humahuaca" />
+              </div>
+              <div className="form-group">
+                <label>Categoría</label>
+                <select value={form.category} onChange={e => set('category', e.target.value)}>
+                  {categories.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Tagline (frase corta)</label>
+                <input value={form.tagline} onChange={e => set('tagline', e.target.value)} placeholder="El corazón del norte andino" />
+              </div>
+              <div className="form-group span-2">
+                <label>Descripción completa *</label>
+                <textarea rows="4" value={form.description} onChange={e => set('description', e.target.value)} placeholder="Describí la excursión en detalle…" />
+              </div>
+            </div>
+
+            <p className="form-section-title">Precio y detalles</p>
+            <div className="form-grid cols-3">
+              <div className="form-group">
+                <label>Precio por persona (ARS) *</label>
+                <input type="number" value={form.price} onChange={e => set('price', e.target.value)} placeholder="18000" />
+              </div>
+              <div className="form-group">
+                <label>Duración</label>
+                <select value={form.duration} onChange={e => set('duration', e.target.value)}>
+                  {['Medio día','Día completo','2 días','3 días','Personalizado'].map(d => <option key={d}>{d}</option>)}
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Mín. personas</label>
+                <input type="number" min="1" value={form.minPeople} onChange={e => set('minPeople', e.target.value)} />
+              </div>
+            </div>
+
+            <p className="form-section-title">Ubicación</p>
+            <div className="form-grid cols-3">
+              <div className="form-group">
+                <label>Nombre del lugar</label>
+                <input value={form.location} onChange={e => set('location', e.target.value)} placeholder="Ej: Jujuy" />
+              </div>
+              <div className="form-group">
+                <label>Latitud</label>
+                <input type="number" step="any" value={form.lat} onChange={e => set('lat', e.target.value)} placeholder="-23.2061" />
+              </div>
+              <div className="form-group">
+                <label>Longitud</label>
+                <input type="number" step="any" value={form.lng} onChange={e => set('lng', e.target.value)} placeholder="-65.3507" />
+              </div>
+            </div>
+
+            <p className="form-section-title">Fotos (URLs)</p>
+            <div className="photos-list">
+              {form.photos.map((photo, i) => (
+                <div className="photo-item" key={i}>
+                  <div className="photo-preview" style={{ backgroundImage: photo ? `url(${photo})` : 'none' }} />
+                  <input value={photo} onChange={e => setPhoto(i, e.target.value)} placeholder="https://..." />
+                  {form.photos.length > 1 && (
+                    <button className="btn btn-danger btn-sm btn-icon" onClick={() => removePhoto(i)}>✕</button>
+                  )}
+                </div>
+              ))}
+            </div>
+            <button className="btn btn-ghost btn-sm" onClick={addPhoto}>+ Agregar foto</button>
+
+            <p className="form-section-title">¿Qué incluye?</p>
+            <div className="includes-list">
+              {form.includes.map((inc, i) => (
+                <div className="include-item" key={i}>
+                  <input value={inc} onChange={e => setInclude(i, e.target.value)} placeholder="Ej: Transporte" />
+                  {form.includes.length > 1 && (
+                    <button className="btn btn-danger btn-sm btn-icon" onClick={() => removeInclude(i)}>✕</button>
+                  )}
+                </div>
+              ))}
+            </div>
+            <button className="btn btn-ghost btn-sm" onClick={addInclude}>+ Agregar ítem</button>
+
+            <p className="form-section-title">Opciones</p>
+            <div className="toggle-row">
+              <label className="toggle">
+                <input type="checkbox" checked={form.featured} onChange={e => set('featured', e.target.checked)} />
+                <span className="toggle-slider"></span>
+              </label>
+              <span style={{ fontSize: '0.9rem' }}>Marcar como <strong>Destacada</strong> en el catálogo</span>
+            </div>
+
+            <div className="form-actions">
+              <button className="btn btn-ghost" onClick={onCancel}>Cancelar</button>
+              <button className="btn btn-primary" onClick={handleSave}>
+                {initial ? '✓ Guardar cambios' : '+ Crear excursión'}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ── Excursion List ────────────────────────────────────────────────────────
+    function ExcursionList({ excursions, onEdit, onDelete, onNew }) {
+      const [confirm, setConfirm] = useState(null);
+
+      const confirmDelete = (exc) => setConfirm(exc);
+      const doDelete = () => { onDelete(confirm.id); setConfirm(null); };
+
+      return (
+        <div>
+          <div className="page-header">
+            <h1>Excursiones</h1>
+            <p>Administrá el catálogo de excursiones que aparece en la landing page.</p>
+          </div>
+          <div className="list-toolbar">
+            <span style={{ color: 'var(--muted)', fontSize: '0.88rem' }}>{excursions.length} excursiones en total</span>
+            <button className="btn btn-primary" onClick={onNew}>+ Nueva excursión</button>
+          </div>
+          <div className="form-card" style={{ padding: 0, overflow: 'hidden' }}>
+            <table className="exc-table">
+              <thead>
+                <tr>
+                  <th style={{ width: 60 }}>Foto</th>
+                  <th>Título</th>
+                  <th>Categoría</th>
+                  <th>Ubicación</th>
+                  <th>Precio</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {excursions.map(exc => (
+                  <tr key={exc.id}>
+                    <td><div className="thumb-cell" style={{ backgroundImage: `url(${exc.photos?.[0]})` }} /></td>
+                    <td style={{ fontWeight: 600 }}>{exc.title}</td>
+                    <td><span className="badge badge-muted">{exc.category}</span></td>
+                    <td style={{ color: 'var(--muted)', fontSize: '0.82rem' }}>{exc.location}</td>
+                    <td style={{ color: 'var(--gold)', fontWeight: 600 }}>{formatPrice(exc.price)}</td>
+                    <td>
+                      {exc.featured
+                        ? <span className="badge badge-gold">★ Destacada</span>
+                        : <span className="badge badge-muted">Normal</span>}
+                    </td>
+                    <td>
+                      <div className="action-group">
+                        <button className="btn btn-ghost btn-sm" onClick={() => onEdit(exc)}>Editar</button>
+                        <button className="btn btn-danger btn-sm" onClick={() => confirmDelete(exc)}>Eliminar</button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {confirm && (
+            <ConfirmDialog
+              msg={`¿Querés eliminar "${confirm.title}"? Esta acción no se puede deshacer.`}
+              onConfirm={doDelete}
+              onCancel={() => setConfirm(null)}
+            />
+          )}
+        </div>
+      );
+    }
+
+    // ── Hero Slides ───────────────────────────────────────────────────────────
+    function HeroManager({ slides, onSave }) {
+      const [local, setLocal] = useState(slides.map(s => ({ ...s })));
+      const [saved, setSaved] = useState(false);
+
+      const setSlide = (i, k, v) => {
+        const updated = local.map((s, idx) => idx === i ? { ...s, [k]: v } : s);
+        setLocal(updated);
+      };
+      const addSlide = () => setLocal(l => [...l, { id: Date.now(), image: '', title: '', subtitle: '' }]);
+      const removeSlide = (i) => setLocal(l => l.filter((_, idx) => idx !== i));
+      const handleSave = () => {
+        onSave(local.filter(s => s.image));
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2000);
+      };
+
+      return (
+        <div>
+          <div className="page-header">
+            <h1>Hero del sitio</h1>
+            <p>Administrá las imágenes y textos del slider principal.</p>
+          </div>
+          <div className="hero-slides-grid">
+            {local.map((slide, i) => (
+              <div className="hero-slide-card" key={slide.id || i}>
+                <div className="hero-slide-img" style={{ backgroundImage: slide.image ? `url(${slide.image})` : 'none' }}>
+                  <span className="slide-num">Slide {i + 1}</span>
+                </div>
+                <div className="hero-slide-body">
+                  <div className="form-group">
+                    <label>URL de imagen</label>
+                    <input value={slide.image} onChange={e => setSlide(i, 'image', e.target.value)} placeholder="https://..." />
+                  </div>
+                  <div className="form-group">
+                    <label>Título</label>
+                    <input value={slide.title} onChange={e => setSlide(i, 'title', e.target.value)} placeholder="Título del slide" />
+                  </div>
+                  <div className="form-group">
+                    <label>Subtítulo</label>
+                    <input value={slide.subtitle} onChange={e => setSlide(i, 'subtitle', e.target.value)} placeholder="Subtítulo" />
+                  </div>
+                  <div className="hero-slide-actions">
+                    {local.length > 1 && (
+                      <button className="btn btn-danger btn-sm" onClick={() => removeSlide(i)}>✕ Eliminar</button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+            <button className="btn btn-ghost" onClick={addSlide}>+ Agregar slide</button>
+            <button className="btn btn-primary" onClick={handleSave}>
+              {saved ? '✓ ¡Guardado!' : '✓ Guardar cambios en el hero'}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // ── Login ─────────────────────────────────────────────────────────────────
+    function Login({ onLogin }) {
+      const [pass, setPass] = useState('');
+      const [error, setError] = useState('');
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (pass === window.ADMIN_PASS) { onLogin(); }
+        else { setError('Contraseña incorrecta. Intentá de nuevo.'); }
+      };
+      return (
+        <div className="login-wrap">
+          <div className="login-card">
+            <div className="login-gem">◈</div>
+            <h1>Panel Administrador</h1>
+            <p>Excursiones Argentina · Acceso restringido</p>
+            {error && <div className="login-error">{error}</div>}
+            <form onSubmit={handleSubmit}>
+              <div className="login-field">
+                <label>Contraseña</label>
+                <input type="password" value={pass} onChange={e => { setPass(e.target.value); setError(''); }} placeholder="Ingresá tu contraseña" autoFocus={true} />
+              </div>
+              <button type="submit" className="btn btn-primary btn-full" style={{ marginTop: 8 }}>Ingresar</button>
+            </form>
+            <p style={{ marginTop: 20, color: 'var(--dim)', fontSize: '0.78rem' }}>
+              <a href="index.html" style={{ color: 'var(--muted)', textDecoration: 'none' }}>← Volver al sitio</a>
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    // ── Admin App ─────────────────────────────────────────────────────────────
+    function AdminApp() {
+      const [logged, setLogged] = useState(() => !!sessionStorage.getItem('ea_admin'));
+      const [page, setPage] = useState('dashboard');
+      const [editingExc, setEditingExc] = useState(null);
+      const [excursions, saveExcursions] = useExcursions();
+      const [heroSlides, saveHeroSlides] = useHeroSlides();
+
+      const login = () => { sessionStorage.setItem('ea_admin', '1'); setLogged(true); };
+      const logout = () => { sessionStorage.removeItem('ea_admin'); setLogged(false); };
+
+      if (!logged) return <Login onLogin={login} />;
+
+      const handleSaveExc = (exc) => {
+        const exists = excursions.find(e => e.id === exc.id);
+        const updated = exists ? excursions.map(e => e.id === exc.id ? exc : e) : [...excursions, exc];
+        saveExcursions(updated);
+        setEditingExc(null);
+        setPage('excursions');
+      };
+
+      const handleDeleteExc = (id) => saveExcursions(excursions.filter(e => e.id !== id));
+
+      const navItems = [
+        { id: 'dashboard', icon: '⊞', label: 'Dashboard' },
+        { id: 'excursions', icon: '🗺️', label: 'Excursiones' },
+        { id: 'hero', icon: '🖼️', label: 'Hero del sitio' },
+      ];
+
+      const renderPage = () => {
+        if (page === 'dashboard') return <Dashboard excursions={excursions} />;
+        if (page === 'hero') return <HeroManager slides={heroSlides} onSave={saveHeroSlides} />;
+        if (page === 'excursions' && editingExc !== null) {
+          return <ExcursionForm initial={editingExc === 'new' ? null : editingExc} onSave={handleSaveExc} onCancel={() => { setEditingExc(null); }} />;
+        }
+        return <ExcursionList excursions={excursions} onEdit={(e) => setEditingExc(e)} onDelete={handleDeleteExc} onNew={() => setEditingExc('new')} />;
+      };
+
+      return (
+        <div className="admin-layout">
+          <aside className="sidebar">
+            <div className="sidebar-brand">
+              <span className="gem">◈</span>
+              <span>{window.BRAND_NAME}</span>
+              <span className="sidebar-sub">Panel Administrador</span>
+            </div>
+            <nav className="sidebar-nav">
+              {navItems.map(item => (
+                <button key={item.id} className={`nav-item${page === item.id ? ' active' : ''}`}
+                  onClick={() => { setPage(item.id); setEditingExc(null); }}>
+                  <span className="nav-icon">{item.icon}</span>
+                  {item.label}
+                </button>
+              ))}
+            </nav>
+            <div className="sidebar-footer">
+              <a href="index.html" className="btn btn-ghost btn-full" style={{ marginBottom: 8 }}>← Ver sitio</a>
+              <button className="btn btn-ghost btn-full" onClick={logout}>Cerrar sesión</button>
+            </div>
+          </aside>
+          <main className="main-content">
+            {renderPage()}
+          </main>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<AdminApp />);
+  </script>
+</body>
+</html>
